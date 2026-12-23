@@ -1,0 +1,21 @@
+# Quartus generuojami failai
+**/db/
+**/incremental_db/
+**/output_files/
+**/simulation/
+**/greybox_tmp/
+*.rpt
+*.summary
+*.smsg
+*.jdi
+*.pin
+*.sof
+*.pof
+*.done
+*.qws
+*.bak
+
+# Questa / ModelSim failai
+**/work/
+**/transcript
+**/vsim.wlf
