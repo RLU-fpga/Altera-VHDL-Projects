@@ -10,16 +10,21 @@ entity spi_top is
 
     generic (
 
-    DATA_WIDTH : positive := 8
+    SPI_CLOCK_DIVIDER : integer := 24; -- 1M = 50M / 25
+    SPI_MOSI_DATA_WIDTH : integer := 7
 
     );
 
     port (
 
-        clk : in std_logic;
-        rst : in std_logic;
-        spi_miso : in std_logic;
-        spi_mosi : out std_logic
+        CLOCK_50M : in std_logic;
+        RESET : in std_logic;
+
+        SPI_MISO : in std_logic;
+
+        SPI_CLOCK_1M : out std_logic := '0';
+        SPI_MOSI : out std_logic := '0';
+        SPI_CHIP_SELECT : out std_logic := '1'
 
     );
 
@@ -31,11 +36,66 @@ architecture rtl of spi_top is
 
     -- Kintamieji signalai
 
+    signal SPI_CLOCK_COUNTER : integer range 0 to SPI_CLOCK_DIVIDER := 0;
+    signal SPI_CLOCK_FLAG : std_logic := '0';
+    signal SPI_MOSI_DATA : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0);
+
+
     -- FSM busentu tipas
 
     -- Vidiniai signalai
 
 begin
+
+    process (CLOCK_50M)
+begin
+
+    if rising_edge(CLOCK_50M) then
+
+        if RESET = '1' then
+
+            SPI_CLOCK_COUNTER <= 0;
+            SPI_CLOCK_FLAG <= '0';
+            SPI_CLOCK_1M <= '0';
+            SPI_MOSI <= '0';
+            SPI_CHIP_SELECT <= '1';
+            SPI_MOSI_DATA <= (others => '0');
+
+        else
+
+        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
+
+            SPI_CLOCK_FLAG <= '1';
+            SPI_CLOCK_1M <= not SPI_CLOCK_1M;
+            SPI_CLOCK_COUNTER <= 0;
+        
+        else 
+
+            SPI_CLOCK_FLAG <= '0';
+            SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
+            
+        end if;
+
+        if SPI_CHIP_SELECT = '0' and SPI_CLOCK_FLAG = '1' then
+
+            if SPI_CLOCK_1M = '1' then 
+
+                SPI_MOSI <= SPI_MOSI_DATA(SPI_MOSI_DATA'left);
+
+            else 
+
+                SPI_MOSI_DATA <= SPI_MOSI_DATA(SPI_MOSI_DATA'left - 1 downto 0) & '0';
+            
+            end if;
+        end if;
+
+
+
+
+    end if;
+end if;
+
+end process;
 
     
 
