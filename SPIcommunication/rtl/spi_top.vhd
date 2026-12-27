@@ -39,9 +39,13 @@ architecture rtl of spi_top is
     signal SPI_CLOCK_COUNTER : integer range 0 to SPI_CLOCK_DIVIDER := 0;
     signal SPI_CLOCK_FLAG : std_logic := '0';
     signal SPI_MOSI_DATA : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
+    signal SPI_MOSI_DATA_BIT_COUNTER : integer range 0 to SPI_MOSI_DATA_WIDTH := 0;
 
 
     -- FSM busentu tipas
+
+    type SPI_FSM_TYPE is (ST_IDLE, ST_START, ST_STOP);
+        signal SPI_FSM_STATE : SPI_FSM_TYPE := ST_IDLE;
 
     -- Vidiniai signalai
 
@@ -63,7 +67,7 @@ begin
 
         else
 
-        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then -- blogas dizainas reikia daryt FSM
+        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then 
 
             SPI_CLOCK_FLAG <= '1';
             SPI_CLOCK_1M <= not SPI_CLOCK_1M;
@@ -76,20 +80,59 @@ begin
             
         end if;
 
-        if SPI_CHIP_SELECT = '0' and SPI_CLOCK_FLAG = '1' then
 
-            if SPI_CLOCK_1M = '1' then 
+        case SPI_FSM_STATE is
 
-                SPI_MOSI <= SPI_MOSI_DATA(SPI_MOSI_DATA'left);
+            -- ST_IDLE: laukimas kol bus nuleistas SPI_CHIP_SELECT signalas, tada pereinama i ST_START busenta
+            when ST_IDLE =>
 
-            else 
+                if SPI_CHIP_SELECT = '0' then
 
-                SPI_MOSI_DATA <= SPI_MOSI_DATA(SPI_MOSI_DATA'left - 1 downto 0) & '0';
+                    SPI_FSM_STATE <= ST_START;
+                    SPI_CLOCK_1M <= '0';
+
+                end if;
+
+
+            when ST_START =>
+
+              if SPI_CLOCK_FLAG = '1' then
+
+                if SPI_CLOCK_1M = '1' then
+
+                    SPI_MOSI <= SPI_MOSI_DATA(SPI_MOSI_DATA'left);
+
+                    SPI_MOSI_DATA_BIT_COUNTER <= SPI_MOSI_DATA_BIT_COUNTER + 1;
+                
+                else
+
+                    SPI_MOSI_DATA <= SPI_MOSI_DATA(SPI_MOSI_DATA'left - 1 downto 0) & '0';
+                
+                end if;
+
+                if SPI_MOSI_DATA_BIT_COUNTER = SPI_MOSI_DATA_WIDTH then
+
+                    SPI_FSM_STATE <= ST_STOP;
+                    SPI_MOSI_DATA_BIT_COUNTER <= 0;
+
+                end if;
             
             end if;
-        end if;
 
 
+            when ST_STOP =>
+
+                SPI_CHIP_SELECT <= '1';
+                SPI_CLOCK_1M <= '0';
+                SPI_MOSI <= '0';
+                SPI_FSM_STATE <= ST_IDLE;
+
+            
+            when others =>
+
+                SPI_FSM_STATE <= ST_IDLE;
+            
+        end case;
 
 
     end if;
