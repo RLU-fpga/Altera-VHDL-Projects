@@ -38,7 +38,7 @@ architecture rtl of spi_top is
 
     signal SPI_CLOCK_COUNTER : integer range 0 to SPI_CLOCK_DIVIDER := 0;
     signal SPI_CLOCK_FLAG : std_logic := '0';
-    signal SPI_MOSI_DATA : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0);
+    signal SPI_MOSI_DATA : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
 
 
     -- FSM busentu tipas
@@ -63,7 +63,7 @@ begin
 
         else
 
-        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
+        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then -- blogas dizainas reikia daryt FSM
 
             SPI_CLOCK_FLAG <= '1';
             SPI_CLOCK_1M <= not SPI_CLOCK_1M;
