@@ -17,16 +17,16 @@ entity spi_top is
 
     port (
 
-        CLOCK_50M : in std_logic := '0';
-        RESET : in std_logic := '0';
+        CLOCK_50M       : in std_logic;
+        RESET           : in std_logic;
 
-        DATA_IN : in std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
-        TRANSFER_FLAG : in std_logic := '0';
+        DATA_IN         : in std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0);
+        TRANSFER_FLAG   : in std_logic;
 
-        SPI_MISO : in std_logic := '0';
-        SPI_MOSI : out std_logic := '0';
-        SPI_CLOCK_1M : out std_logic := '0';
-        SPI_CHIP_SELECT : out std_logic := '1'
+        SPI_MISO        : in std_logic;
+        SPI_MOSI        : out std_logic;
+        SPI_CLOCK_1M    : out std_logic;
+        SPI_CHIP_SELECT : out std_logic
 
     );
 
@@ -99,7 +99,6 @@ begin
 
                         SPI_MOSI <= SPI_DATA_IN(SPI_DATA_IN'left);
 
-                        SPI_BIT_COUNTER <= SPI_BIT_COUNTER + 1;
 
 
                     else
@@ -127,11 +126,13 @@ begin
                             
                             SPI_BIT_COUNTER <= 0;
                             SPI_FSM_STATE <= ST_END;
+                        
+                        else
+
+                            SPI_BIT_COUNTER <= SPI_BIT_COUNTER + 1;
 
                         end if;
                     
-
-
 
                     else
                         
@@ -144,9 +145,15 @@ begin
 
                     if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
 
+                        SPI_CLOCK_COUNTER <= 0;
+
                         SPI_CHIP_SELECT <= '1';
 
                         SPI_FSM_STATE <= ST_IDLE;
+                    
+                    else 
+
+                        SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
 
                     end if;
 
