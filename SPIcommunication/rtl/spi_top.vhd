@@ -17,13 +17,15 @@ entity spi_top is
 
     port (
 
-        CLOCK_50M : in std_logic;
-        RESET : in std_logic;
+        CLOCK_50M : in std_logic := '0';
+        RESET : in std_logic := '0';
 
-        SPI_MISO : in std_logic;
+        DATA_IN : in std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
+        TRANSFER_FLAG : in std_logic := '0';
 
-        SPI_CLOCK_1M : out std_logic := '0';
+        SPI_MISO : in std_logic := '0';
         SPI_MOSI : out std_logic := '0';
+        SPI_CLOCK_1M : out std_logic := '0';
         SPI_CHIP_SELECT : out std_logic := '1'
 
     );
@@ -37,14 +39,14 @@ architecture rtl of spi_top is
     -- Kintamieji signalai
 
     signal SPI_CLOCK_COUNTER : integer range 0 to SPI_CLOCK_DIVIDER := 0;
-    signal SPI_CLOCK_FLAG : std_logic := '0';
-    signal SPI_MOSI_DATA : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
-    signal SPI_MOSI_DATA_BIT_COUNTER : integer range 0 to SPI_MOSI_DATA_WIDTH := 0;
+    signal SPI_DATA_IN : std_logic_vector(SPI_MOSI_DATA_WIDTH downto 0) := (others => '0');
+    signal SPI_BIT_COUNTER : integer range 0 to SPI_MOSI_DATA_WIDTH := 0;
+
 
 
     -- FSM busentu tipas
 
-    type SPI_FSM_TYPE is (ST_IDLE, ST_START, ST_STOP);
+    type SPI_FSM_TYPE is (ST_IDLE, ST_LOW, ST_HIGH, ST_END);
         signal SPI_FSM_STATE : SPI_FSM_TYPE := ST_IDLE;
 
     -- Vidiniai signalai
@@ -58,81 +60,102 @@ begin
 
         if RESET = '1' then
 
-            SPI_CLOCK_COUNTER <= 0;
-            SPI_CLOCK_FLAG <= '0';
-            SPI_CLOCK_1M <= '0';
             SPI_MOSI <= '0';
+            SPI_CLOCK_1M <= '0';
             SPI_CHIP_SELECT <= '1';
-            SPI_MOSI_DATA <= (others => '0');
+
+            SPI_CLOCK_COUNTER <= 0;
+            SPI_DATA_IN <= (others => '0');
+            SPI_BIT_COUNTER <= 0;
+
+            SPI_FSM_STATE <= ST_IDLE;
+
+
 
         else
 
-        if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then 
+            case SPI_FSM_STATE is
 
-            SPI_CLOCK_FLAG <= '1';
-            SPI_CLOCK_1M <= not SPI_CLOCK_1M;
-            SPI_CLOCK_COUNTER <= 0;
-        
-        else 
+                when ST_IDLE =>
 
-            SPI_CLOCK_FLAG <= '0';
-            SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
-            
-        end if;
+                if TRANSFER_FLAG = '1' then
 
+                    SPI_CHIP_SELECT <= '0';
+                    SPI_DATA_IN <= DATA_IN; -- Write DATA_IN into Internal logic so we can manipulate
 
-        case SPI_FSM_STATE is
-
-            -- ST_IDLE: laukimas kol bus nuleistas SPI_CHIP_SELECT signalas, tada pereinama i ST_START busenta
-            when ST_IDLE =>
-
-                if SPI_CHIP_SELECT = '0' then
-
-                    SPI_FSM_STATE <= ST_START;
-                    SPI_CLOCK_1M <= '0';
+                    SPI_FSM_STATE <= ST_LOW;
 
                 end if;
 
 
-            when ST_START =>
+                when ST_LOW =>
 
-              if SPI_CLOCK_FLAG = '1' then
+                    if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
 
-                if SPI_CLOCK_1M = '1' then
+                        SPI_CLOCK_COUNTER <= 0;
+                        SPI_CLOCK_1M <= '1';
 
-                    SPI_MOSI <= SPI_MOSI_DATA(SPI_MOSI_DATA'left);
+                        SPI_FSM_STATE <= ST_HIGH;
 
-                    SPI_MOSI_DATA_BIT_COUNTER <= SPI_MOSI_DATA_BIT_COUNTER + 1;
-                
-                else
+                        SPI_MOSI <= SPI_DATA_IN(SPI_DATA_IN'left);
 
-                    SPI_MOSI_DATA <= SPI_MOSI_DATA(SPI_MOSI_DATA'left - 1 downto 0) & '0';
-                
-                end if;
-
-                if SPI_MOSI_DATA_BIT_COUNTER = SPI_MOSI_DATA_WIDTH then
-
-                    SPI_FSM_STATE <= ST_STOP;
-                    SPI_MOSI_DATA_BIT_COUNTER <= 0;
-
-                end if;
-            
-            end if;
+                        SPI_BIT_COUNTER <= SPI_BIT_COUNTER + 1;
 
 
-            when ST_STOP =>
+                    else
+                        
+                        SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
+                        
+                    end if;
 
-                SPI_CHIP_SELECT <= '1';
-                SPI_CLOCK_1M <= '0';
-                SPI_MOSI <= '0';
-                SPI_FSM_STATE <= ST_IDLE;
 
-            
-            when others =>
+                when ST_HIGH =>
 
-                SPI_FSM_STATE <= ST_IDLE;
-            
-        end case;
+                    if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
+
+                        SPI_CLOCK_COUNTER <= 0;
+                        SPI_CLOCK_1M <= '0';
+
+                        SPI_FSM_STATE <= ST_LOW;
+
+                        SPI_DATA_IN <= SPI_DATA_IN(SPI_MOSI_DATA_WIDTH - 1 downto 0) & '0';
+
+
+
+
+                        if SPI_BIT_COUNTER = SPI_MOSI_DATA_WIDTH then
+                            
+                            SPI_BIT_COUNTER <= 0;
+                            SPI_FSM_STATE <= ST_END;
+
+                        end if;
+                    
+
+
+
+                    else
+                        
+                        SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
+                    
+                    end if;
+
+
+                when ST_END =>
+
+                    if SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER then
+
+                        SPI_CHIP_SELECT <= '1';
+
+                        SPI_FSM_STATE <= ST_IDLE;
+
+                    end if;
+
+                when others =>
+
+                    SPI_FSM_STATE <= ST_IDLE;
+
+
+            end case;
 
 
     end if;
