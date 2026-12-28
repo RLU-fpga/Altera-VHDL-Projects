@@ -95,13 +95,14 @@ begin
                         SPI_CLOCK_COUNTER <= 0;
                         SPI_CLOCK_1M <= '1';
 
-                        SPI_FSM_STATE <= ST_HIGH;
-
+                        SPI_FSM_STATE <= ST_HIGH; -- rising edge signalas
+                        
+                        SPI_DATA_IN <= SPI_DATA_IN(SPI_MOSI_DATA_WIDTH - 1 downto 0) & SPI_MISO; -- pastumiama data kad skaitytu sviezia info
 
 
                     elsif SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER / 2 then
 
-                        SPI_MOSI <= SPI_DATA_IN(SPI_DATA_IN'left);
+                        SPI_MOSI <= SPI_DATA_IN(SPI_DATA_IN'left); -- pakeiciu mosi bita 
                         SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
 
                     else
@@ -118,11 +119,7 @@ begin
                         SPI_CLOCK_COUNTER <= 0;
                         SPI_CLOCK_1M <= '0';
 
-                        SPI_FSM_STATE <= ST_LOW;
-
-                        SPI_DATA_IN <= SPI_DATA_IN(SPI_MOSI_DATA_WIDTH - 1 downto 0) & '0';
-
-
+                        SPI_FSM_STATE <= ST_LOW; -- falling edge signalas
 
 
                         if SPI_BIT_COUNTER = SPI_MOSI_DATA_WIDTH then
