@@ -97,14 +97,17 @@ begin
 
                         SPI_FSM_STATE <= ST_HIGH;
 
+
+
+                    elsif SPI_CLOCK_COUNTER = SPI_CLOCK_DIVIDER / 2 then
+
                         SPI_MOSI <= SPI_DATA_IN(SPI_DATA_IN'left);
-
-
+                        SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
 
                     else
                         
                         SPI_CLOCK_COUNTER <= SPI_CLOCK_COUNTER + 1;
-                        
+
                     end if;
 
 
