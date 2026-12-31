@@ -4,6 +4,8 @@ use ieee.numeric_std.all;
 
 -- Entity 
 
+-- Happy new years
+
 entity i2c_tick_gen is 
 
     generic (
@@ -65,7 +67,7 @@ begin
                         I2C_FSM_STATE <= ST_START;
 
                     end if;
-                    
+
                 when ST_START =>
 
                 when ST_LOW => 
