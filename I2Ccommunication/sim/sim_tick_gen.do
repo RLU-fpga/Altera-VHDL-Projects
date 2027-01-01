@@ -5,5 +5,5 @@ vcom -2008 ../rtl/i2c_tick_gen.vhd
 vcom -2008 ../tb/tb_i2c_tick_gen.vhd
 
 vsim -voptargs="+acc" work.tb_i2c_tick_gen
-catch { add wave -r /* }
+do wave_tick_gen.do 
 run 1 ms
