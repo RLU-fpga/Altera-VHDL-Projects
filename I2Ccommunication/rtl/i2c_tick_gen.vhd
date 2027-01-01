@@ -16,7 +16,7 @@ entity i2c_tick_gen is
 
     port (
 
-        CLOCK_50 : in std_logic;
+        CLOCK_50M : in std_logic;
         RESET : in std_logic;
 
         I2C_BUS_ACTIVE : in std_logic;
@@ -35,10 +35,10 @@ architecture rtl of i2c_tick_gen is
 
 begin
 
-i2c_tick_gen_proc : process (CLOCK_50)
+i2c_tick_gen_proc : process (CLOCK_50M)
 begin
 
-    if rising_edge(CLOCK_50) then
+    if rising_edge(CLOCK_50M) then
 
         if RESET = '1' then
 

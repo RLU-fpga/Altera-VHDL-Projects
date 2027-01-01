@@ -6,11 +6,12 @@ entity tb_i2c_tick_gen is
 
 end entity tb_i2c_tick_gen;
 
-architecture tb of i2c_tick_gen is 
+architecture tb of tb_i2c_tick_gen is 
 
     -- Konstantos
 
     constant TB_CLOCK_50M_PERIOD : time := 10 ns;
+    constant TB_CLOCK_100K_PERIOD : time := 10 us;
 
     -- Sigalai
 
@@ -40,7 +41,23 @@ begin
     stim_proc : process 
     begin
 
-        
+        TB_RESET <= '1';
+        wait for 10 * TB_CLOCK_50M_PERIOD;
+
+        wait until rising_edge(TB_CLOCK_50M);
+        TB_RESET <= '0'; 
+
+        wait until rising_edge(TB_CLOCK_50M);
+        TB_BUS_ACTIVE <= '1';
+
+        wait for 5 * TB_CLOCK_100K_PERIOD;
+
+        wait until rising_edge(TB_CLOCK_50M);
+        TB_BUS_ACTIVE <= '0';
+
+        wait for TB_CLOCK_100K_PERIOD;
+
+        wait;
 
     end process stim_proc;
 
