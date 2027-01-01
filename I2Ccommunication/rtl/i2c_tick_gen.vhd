@@ -10,7 +10,7 @@ entity i2c_tick_gen is
 
     generic (
 
-     I2C_CLOCK_DIVIDER : integer := 500 -- standart speed 100khz
+     I2C_TICK_MAX_COUNT: integer := 124 -- standart communication speed 100khz  faster internal tick rate 400khz
 
     );
 
@@ -19,9 +19,9 @@ entity i2c_tick_gen is
         CLOCK_50 : in std_logic;
         RESET : in std_logic;
 
-        I2C_SEND_FLAG : in std_logic;
+        I2C_BUS_ACTIVE : in std_logic;
 
-        I2C_CLOCK_OUT : out std_logic
+        I2C_TICK_OUT : out std_logic
 
     );
 
@@ -31,13 +31,7 @@ end entity i2c_tick_gen;
 
 architecture rtl of i2c_tick_gen is 
 
-    signal I2C_CLOCK_COUNTER : integer range 0 to I2C_CLOCK_DIVIDER := 0;
-
-
-    type I2C_FSM_TYPE is (ST_IDLE, ST_START, ST_LOW, ST_HIGH, ST_STOP);
-        signal I2C_FSM_STATE : I2C_FSM_TYPE := ST_IDLE;
-
-
+    signal I2C_TICK_COUNTER : integer range 0 to I2C_TICK_MAX_COUNT := 0;
 
 begin
 
@@ -48,41 +42,31 @@ begin
 
         if RESET = '1' then
 
-            I2C_CLOCK_COUNTER <= 0;
-            I2C_CLOCK_OUT     <= '1';
-            I2C_FSM_STATE     <= ST_IDLE;
+            I2C_TICK_COUNTER <= 0;
+            I2C_TICK_OUT     <= '0';
 
         else
 
+            if I2C_BUS_ACTIVE = '1' then
+ 
+                if I2C_TICK_COUNTER = I2C_TICK_MAX_COUNT then
 
-            case I2C_FSM_STATE is 
+                    I2C_TICK_OUT        <= '1';
+                    I2C_TICK_COUNTER    <= 0;
 
-                when ST_IDLE =>
+                else 
 
-                    I2C_CLOCK_COUNTER <= 0; 
-                    I2C_CLOCK_OUT     <= '1';
+                    I2C_TICK_OUT        <= '0';
+                    I2C_TICK_COUNTER    <= I2C_TICK_COUNTER + 1;
 
-                    if I2C_SEND_FLAG = '1' then
+                end if;
 
-                        I2C_FSM_STATE <= ST_START;
+            else 
 
-                    end if;
+                I2C_TICK_COUNTER <= 0;
+                I2C_TICK_OUT     <= '0';
 
-                when ST_START =>
-
-                when ST_LOW => 
-
-                when ST_HIGH => 
-
-                when ST_STOP =>
-
-                when others => 
-
-                    I2C_FSM_STATE <= ST_IDLE;
-
-            end case;
-
-            
+            end if;
 
         end if;
 
